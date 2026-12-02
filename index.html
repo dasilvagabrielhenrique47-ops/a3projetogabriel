@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Corredor Cyberpunk // Galeria de Artes</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    overflow: hidden;
+    font-family: 'Courier New', Courier, monospace;
+    background: #050816;
+    color: #e6f7ff;
+  }
+  #hud {
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    z-index: 990;
+    color: #00f0ff;
+    background: rgba(5, 10, 22, 0.88);
+    border-left: 3px solid #ff0055;
+    padding: 9px 14px;
+    font-size: 0.8rem;
+    pointer-events: none;
+    letter-spacing: 0.4px;
+  }
+  /* HOLOGRAMA OVERLAY */
+  #holo-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(3, 7, 18, 0.84);
+    backdrop-filter: blur(6px);
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  #holo-overlay.active {
+    display: flex;
+  }
+  .holo-box {
+    display: grid;
+    grid-template-columns: minmax(240px, 340px) 1fr;
+    gap: 24px;
+    max-width: 920px;
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: rgba(8, 15, 32, 0.96);
+    border: 1px solid #00f0ff;
+    box-shadow: 0 0 28px rgba(0, 240, 255, 0.25), inset 0 0 18px rgba(255, 0, 85, 0.12);
+    padding: 24px;
+    border-radius: 4px;
+  }
+  .holo-media {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #040711;
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    padding: 10px;
+    min-height: 260px;
+  }
+  #holo-img {
+    max-width: 100%;
+    max-height: 62vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+  }
+  .holo-details {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .holo-tag {
+    display: inline-block;
+    width: fit-content;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    color: #050816;
+    background: #00f0ff;
+    letter-spacing: 1px;
+  }
+  #holo-title {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.35;
+    color: #ffffff;
+  }
+  .holo-meta {
+    display: grid;
+    gap: 6px;
+    padding: 10px 12px;
+    background: rgba(0, 240, 255, 0.06);
+    border-left: 3px solid #ff0055;
+    font-size: 0.88rem;
+  }
+  .holo-meta strong {
+    color: #00f0ff;
+  }
+  #holo-desc {
+    margin: 4px 0 8px;
+    font-size: 0.92rem;
+    line-height: 1.65;
+    color: #d6e8f5;
+    white-space: pre-line;
+  }
+  #close-holo {
+    align-self: flex-start;
+    cursor: pointer;
+    background: transparent;
+    color: #ff0055;
+    border: 1px solid #ff0055;
+    padding: 9px 16px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+    transition: all 0.2s ease;
+  }
+  #close-holo:hover {
+    background: #ff0055;
+    color: #ffffff;
+  }
+  @media (max-width: 720px) {
+    .holo-box {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="hud">[W A S D / SETAS] ANDAR | [ARRASTAR MOUSE] OLHAR | [CLIQUE NOS OUTDOORS] HOLOGRAMA</div>
+
+<style>
+  #music-control {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    color: #00f0ff;
+    background: rgba(5, 10, 22, 0.92);
+    border: 1px solid rgba(0, 240, 255, 0.65);
+    box-shadow: 0 0 16px rgba(0, 240, 255, 0.16);
+    font: 12px 'Courier New', Courier, monospace;
+  }
+  #music-toggle {
+    cursor: pointer;
+    border: 1px solid #ff0055;
+    background: transparent;
+    color: #ff0055;
+    padding: 7px 10px;
+    font: bold 11px 'Courier New', Courier, monospace;
+    letter-spacing: .5px;
+  }
+  #music-toggle:hover {
+    color: #fff;
+    background: #ff0055;
+  }
+  #music-volume {
+    width: 100px;
+    accent-color: #00f0ff;
+    cursor: pointer;
+  }
+  #music-control label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+  @media (max-width: 520px) {
+    #music-control {
+      right: 10px;
+      bottom: 10px;
+      gap: 8px;
+      padding: 8px;
+    }
+    #music-volume { width: 72px; }
+  }
+</style>
+
+<div id="music-control" aria-label="Controles de música">
+  <button id="music-toggle" type="button">▶ PLAY</button>
+  <label for="music-volume">VOL
+    <input id="music-volume" type="range" min="0" max="1" step="0.01" value="0.35">
+  </label>
+</div>
+<audio id="background-music"
+  src="https://www.image2url.com/r2/default/audio/1796250596905-1890520f-115b-439d-80ea-eefcde85a51c.mp3"
+  loop
+  preload="auto"></audio>
+
+
+<div id="holo-overlay" role="dialog" aria-modal="true" aria-labelledby="holo-title">
+  <div class="holo-box">
+    <div class="holo-media">
+      <img id="holo-img" src="" alt="Obra">
+    </div>
+    <div class="holo-details">
+      <span class="holo-tag" id="holo-code">OBRA // 01</span>
+      <h2 id="holo-title">Título da Obra</h2>
+      <div class="holo-meta">
+        <div><strong>Autor:</strong> <span id="holo-author">---</span></div>
+        <div><strong>Ferramenta / Info:</strong> <span id="holo-tech">---</span></div>
+      </div>
+      <p id="holo-desc">Informações da obra...</p>
+      <button id="close-holo" type="button">FECHAR [ESC]</button>
+    </div>
+  </div>
+</div>
+
+<!-- rayOrigin: mouse permite clicar diretamente nos outdoors com o ponteiro -->
+<a-scene
+  fog="type: exponential; color: #090e22; density: 0.022"
+  vr-mode-ui="enabled: false"
+  loading-screen="dotsColor: #00f0ff; backgroundColor: #050816"
+  cursor="rayOrigin: mouse"
+  raycaster="objects: .clickable; far: 70"
+  renderer="antialias: true; powerPreference: high-performance">
+
+  <!-- Assets pré-carregados e compartilhados na GPU -->
+  <a-assets id="scene-assets">
+    <img id="asset-obra-1" src="https://i.imgur.com/MmR1t7j.jpeg" crossorigin="anonymous">
+    <img id="asset-obra-2" src="https://i.imgur.com/oUlZb8Q.jpeg" crossorigin="anonymous">
+    <img id="asset-obra-3" src="https://i.imgur.com/5G236Sn.jpeg" crossorigin="anonymous">
+    <img id="asset-autor" src="https://i.imgur.com/VljjeC9.jpeg" crossorigin="anonymous">
+  </a-assets>
+
+  <a-sky color="#050816"></a-sky>
+  <a-light type="ambient" color="#334477" intensity="1.1"></a-light>
+  <a-light type="directional" color="#3399ff" intensity="0.6" position="-15 25 12"></a-light>
+
+  <!-- CÂMERA -->
+  <a-entity position="0 1.65 14">
+    <a-camera wasd-controls="acceleration: 24" look-controls></a-camera>
+  </a-entity>
+
+  <!-- CORREDOR CENTRAL: RUA, CALÇADAS E GUIAS NEON -->
+  <a-plane position="0 0 -10" rotation="-90 0 0" width="60" height="80" color="#090c15" roughness="0.4" metalness="0.3"></a-plane>
+  <a-box position="-8.5 0.15 -10" width="6" height="0.3" depth="80" color="#111622"></a-box>
+  <a-box position="8.5 0.15 -10" width="6" height="0.3" depth="80" color="#111622"></a-box>
+
+  <!-- Faixas neon -->
+  <a-box position="-5.45 0.16 -10" width="0.1" height="0.32" depth="80" material="color: #00f0ff; shader: flat"></a-box>
+  <a-box position="5.45 0.16 -10" width="0.1" height="0.32" depth="80" material="color: #ff0055; shader: flat"></a-box>
+  <a-plane position="0 0.02 -10" rotation="-90 0 0" width="0.14" height="80" material="color: #ffbb00; shader: flat"></a-plane>
+
+  <!-- ========================================================= -->
+  <!-- OBRA 1 (spider.jpg - formato vertical proporcional)        -->
+  <!-- ========================================================= -->
+  <a-entity position="-5.3 4.2 3.5" rotation="0 28 0">
+    <!-- Estrutura traseira e bordas -->
+    <a-box position="0 0 -0.14" width="2.55" height="3.8" depth="0.22" color="#0c0f18"></a-box>
+    <a-box position="0 1.95 0.02" width="2.68" height="0.12" depth="0.12" material="color: #00f0ff; shader: flat"></a-box>
+    <a-box position="0 -1.95 0.02" width="2.68" height="0.12" depth="0.12" material="color: #00f0ff; shader: flat"></a-box>
+    <a-plane
+      id="img-outdoor-1"
+      class="clickable obra-item"
+      width="2.35"
+      height="3.52"
+      position="0 0 0.05"
+      material="src: #asset-obra-1; shader: flat"
+      data-img="https://i.imgur.com/MmR1t7j.jpeg"
+      data-code="OBRA // 01"
+      data-title="Obra 1 - With Great Power Comes Great Responsibility (Estudo de Manipulação e Tipografia)"
+      data-author="Gabriel Henrique da Silva"
+      data-tech="Adobe Photoshop"
+      data-desc="Arte desenvolvida como exercício prático de manipulação de imagem e composição tipográfica no Photoshop. A peça apresenta o busto do Homem-Aranha centralizado em fundo escuro, utilizando um recurso de contraste visual: enquanto a maior parte da imagem está em preto e branco com um leve desfoque, um recorte retangular delimitado por uma borda branca revela a textura original em vermelho vibrante e nitidez total na lateral direita do rosto. Na base, uma faixa branca exibe a clássica frase &quot;With great power comes great responsibilities&quot;, combinando fontes condensadas em preto com tipografia serifada em itálico e vermelho para dar destaque às palavras-chave.">
+    </a-plane>
+    <a-text value="[ CLIQUE // HOLOGRAMA 01 ]" position="0 -2.28 0.05" align="center" color="#00f0ff" width="4.8"></a-text>
+  </a-entity>
+
+  <!-- ========================================================= -->
+  <!-- OBRA 2 (textura.png - Code 404 - formato horizontal)      -->
+  <!-- ========================================================= -->
+  <a-entity position="5.3 4.5 -4.5" rotation="0 -28 0">
+    <a-box position="0 0 -0.15" width="4.4" height="2.95" depth="0.22" color="#0c0f18"></a-box>
+    <a-box position="0 1.52 0.02" width="4.55" height="0.12" depth="0.12" material="color: #ff0055; shader: flat"></a-box>
+    <a-box position="0 -1.52 0.02" width="4.55" height="0.12" depth="0.12" material="color: #ff0055; shader: flat"></a-box>
+    <a-plane
+      id="img-outdoor-2"
+      class="clickable obra-item"
+      width="4.15"
+      height="2.65"
+      position="0 0 0.05"
+      material="src: #asset-obra-2; shader: flat"
+      data-img="https://i.imgur.com/oUlZb8Q.jpeg"
+      data-code="OBRA // 02"
+      data-title="Obra 2 - Code 404 (Pôster Conceitual)"
+      data-author="Gabriel Henrique da Silva"
+      data-tech="Adobe Photoshop"
+      data-desc="Pôster conceitual criado como atividade acadêmica com foco na aplicação e sobreposição de texturas. A composição mistura a estética de suspense e terror com referências visuais inspiradas no universo de Matrix. Sobre um fundo preto, códigos digitais em verde neon caem verticalmente enquanto texturas de ranhuras e ruídos atravessam a tela, criando um aspecto analógico e desgastado. À direita, um rosto humano fortemente estilizado em alto contraste (branco e verde pixelado) emerge das sombras com expressão de angústia. À esquerda, a tipografia branca e condensada exibe o título &quot;CODE: 404&quot;, reforçando a atmosfera de falha no sistema e mistério.">
+    </a-plane>
+    <a-text value="[ CLIQUE // HOLOGRAMA 02 ]" position="0 -1.86 0.05" align="center" color="#ff0055" width="4.8"></a-text>
+  </a-entity>
+
+  <!-- ========================================================= -->
+  <!-- OBRA 3 (Cristo Rei.jpg - formato vertical proporcional)   -->
+  <!-- ========================================================= -->
+  <a-entity position="0 5.4 -14.5">
+    <!-- Estrutura de suporte e moldura -->
+    <a-box position="0 0 -0.45" width="16" height="4.8" depth="0.9" color="#0d111b"></a-box>
+    <a-box position="0 0 0.08" width="3.35" height="4.45" depth="0.22" color="#080b12"></a-box>
+    <a-box position="0 2.28 0.2" width="3.5" height="0.14" depth="0.12" material="color: #ffbb00; shader: flat"></a-box>
+    <a-box position="0 -2.28 0.2" width="3.5" height="0.14" depth="0.12" material="color: #ffbb00; shader: flat"></a-box>
+    <a-plane
+      id="img-outdoor-3"
+      class="clickable obra-item"
+      width="3.05"
+      height="4.12"
+      position="0 0 0.22"
+      material="src: #asset-obra-3; shader: flat"
+      data-img="https://i.imgur.com/5G236Sn.jpeg"
+      data-code="OBRA // 03"
+      data-title="Obra 3 - Solenidade de Cristo Rei (Design Editorial para Redes Sociais)"
+      data-author="Gabriel Henrique da Silva"
+      data-tech="Adobe Illustrator"
+      data-desc="Peça gráfica criada recentemente como uma releitura visual para publicação em redes sociais (formato carrossel), desenvolvida integralmente no Adobe Illustrator. O layout utiliza uma paleta solene em tons de vinho e dourado, estruturada por linhas curvas que emolduram o topo e a base do card. À direita, destaca-se a representação de Cristo Rei com coroa e manto detalhado. À esquerda, a hierarquia tipográfica combina fontes finas e sans-serif em branco com o destaque em dourado e negrito para &quot;Cristo Rei&quot;, acompanhado da citação na parte inferior e da chamada &quot;Arraste para o lado&quot; no canto direito.">
+    </a-plane>
+    <a-text value="[ CLIQUE // HOLOGRAMA 03 ]" position="0 -2.62 0.22" align="center" color="#ffbb00" width="5.5"></a-text>
+  </a-entity>
+
+  <!-- ========================================================= -->
+  <!-- NOVO OUTDOOR INTERATIVO: PERFIL DO AUTOR (image.jpg)       -->
+  <!-- Estilo outdoor brasileiro tradicional ao lado dos prédios -->
+  <!-- ========================================================= -->
+  <a-entity id="outdoor-autor" position="0 10.8 -13.8" rotation="0 0 0">
+    <!-- Travessas horizontais traseiras em madeira/metal -->
+    <a-box position="0 1.25 -0.16" width="3.55" height="0.16" depth="0.14" color="#3b281c"></a-box>
+    <a-box position="0 -1.25 -0.16" width="3.55" height="0.16" depth="0.14" color="#3b281c"></a-box>
+    <!-- Quadro / moldura retangular tradicional -->
+    <a-box position="0 0 -0.08" width="3.45" height="2.82" depth="0.14" color="#1a1f2c"></a-box>
+    <a-box position="0 1.44 0.01" width="3.55" height="0.1" depth="0.1" material="color: #00f0ff; shader: flat"></a-box>
+    <a-box position="0 -1.44 0.01" width="3.55" height="0.1" depth="0.1" material="color: #ff0055; shader: flat"></a-box>
+
+    <!-- Placa clicável com a foto do autor -->
+    <a-plane
+      id="img-outdoor-autor"
+      class="clickable obra-item"
+      width="3.22"
+      height="2.66"
+      position="0 0 0.03"
+      material="src: #asset-autor; shader: flat"
+      data-img="https://i.imgur.com/VljjeC9.jpeg"
+      data-code="AUTOR // 00"
+      data-title="Sobre o autor - Gabriel Henrique da Silva"
+      data-author="Gabriel Henrique da Silva"
+      data-tech="Design Gráfico // Anhembi Morumbi (4º semestre)"
+      data-desc="Gabriel Henrique da Silva (22) é estudante de Design Gráfico na Universidade Anhembi Morumbi (4º semestre). Apaixonado por criações digitais e pela prática do desenho, une fundamentos artísticos ao uso de ferramentas como Adobe Photoshop e Illustrator para desenvolver projetos de manipulação de imagens, tipografia, composição gráfica e peças para redes sociais.">
+    </a-plane>
+    <a-text value="[ CLIQUE // SOBRE O AUTOR ]" position="0 -1.78 0.04" align="center" color="#00f0ff" width="4.8"></a-text>
+  </a-entity>
+
+  <!-- BUEIROS COM FUMAÇA LEVE -->
+  <a-entity position="-2.2 0.02 6">
+    <a-cylinder radius="0.75" height="0.04" color="#181d29"></a-cylinder>
+    <a-box position="0 1.4 0" width="1.1" height="2.8" depth="1.1"
+      material="color: #88aacc; shader: flat; transparent: true; opacity: 0.14"
+      animation="property: position; from: 0 0.4 0; to: 0 3.2 0; dur: 3200; loop: true; easing: linear"></a-box>
+  </a-entity>
+  <a-entity position="2.4 0.02 -2">
+    <a-cylinder radius="0.75" height="0.04" color="#181d29"></a-cylinder>
+    <a-box position="0 1.4 0" width="1.1" height="2.8" depth="1.1"
+      material="color: #cc66aa; shader: flat; transparent: true; opacity: 0.14"
+      animation="property: position; from: 0 0.4 0; to: 0 3.2 0; dur: 3600; loop: true; easing: linear"></a-box>
+  </a-entity>
+
+  <!-- CARROS VOADORES -->
+  <a-entity animation="property: position; from: -34 14 -22; to: 34 14 -22; dur: 7500; loop: true; easing: linear">
+    <a-box width="2.6" height="0.5" depth="1.05" color="#121622"></a-box>
+    <a-box position="1.32 0 0" width="0.08" height="0.13" depth="0.9" material="color: #00f0ff; shader: flat"></a-box>
+    <a-box position="-1.32 0 0" width="0.08" height="0.13" depth="0.9" material="color: #ff0055; shader: flat"></a-box>
+    <a-box position="-3.3 0 0" width="4.0" height="0.05" depth="0.7" material="color: #ff0055; shader: flat; transparent: true; opacity: 0.35"></a-box>
+  </a-entity>
+  <a-entity animation="property: position; from: 36 18 -26; to: -36 18 -26; dur: 6200; loop: true; easing: linear">
+    <a-box width="2.8" height="0.55" depth="1.1" color="#0f131d"></a-box>
+    <a-box position="-1.42 0 0" width="0.08" height="0.14" depth="0.95" material="color: #ffbb00; shader: flat"></a-box>
+    <a-box position="1.42 0 0" width="0.08" height="0.14" depth="0.95" material="color: #00f0ff; shader: flat"></a-box>
+    <a-box position="3.6 0 0" width="4.4" height="0.05" depth="0.75" material="color: #00f0ff; shader: flat; transparent: true; opacity: 0.35"></a-box>
+  </a-entity>
+
+  <a-entity id="corridor-props"></a-entity>
+</a-scene>
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  // Música ambiente em loop. O navegador exige uma interação do usuário
+  // antes de permitir a reprodução automática com áudio.
+  const music = document.getElementById('background-music');
+  const musicToggle = document.getElementById('music-toggle');
+  const musicVolume = document.getElementById('music-volume');
+  let musicStarted = false;
+
+  music.volume = Number(musicVolume.value);
+
+  function updateMusicButton() {
+    musicToggle.textContent = music.paused ? '▶ PLAY' : '❚❚ PAUSE';
+  }
+
+  async function startMusic() {
+    try {
+      await music.play();
+      musicStarted = true;
+      updateMusicButton();
+    } catch (error) {
+      // Se o navegador bloquear a reprodução, o botão PLAY continua disponível.
+      updateMusicButton();
+    }
+  }
+
+  musicToggle.addEventListener('click', async () => {
+    if (music.paused) {
+      await startMusic();
+    } else {
+      music.pause();
+      updateMusicButton();
+    }
+  });
+
+  musicVolume.addEventListener('input', () => {
+    music.volume = Number(musicVolume.value);
+  });
+
+  // Tenta iniciar na primeira interação com a página/cena.
+  const beginOnInteraction = () => {
+    if (!musicStarted) startMusic();
+  };
+  window.addEventListener('pointerdown', beginOnInteraction, { once: true });
+  window.addEventListener('keydown', beginOnInteraction, { once: true });
+
+  const assets = document.getElementById('scene-assets');
+  const props = document.getElementById('corridor-props');
+
+  function registerAsset(id, dataUrl) {
+    const img = document.createElement('img');
+    img.id = id;
+    img.src = dataUrl;
+    assets.appendChild(img);
+    return dataUrl;
+  }
+
+  // Gera textura leve de janelas para os prédios
+  function makeWindows(neon) {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#080c18';
+    ctx.fillRect(0, 0, 128, 256);
+    const colors = ['#00f0ff', '#ffbb44', '#ffffff', '#ff2266', neon];
+    for (let r = 0; r < 18; r++) {
+      for (let col = 0; col < 6; col++) {
+        if (Math.random() > 0.55) {
+          ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+          ctx.globalAlpha = 0.65;
+          ctx.fillRect(8 + col * 19, 6 + r * 14, 12, 7);
+        }
+      }
+    }
+    return c.toDataURL('image/jpeg', 0.75);
+  }
+
+  registerAsset('tex-cyan', makeWindows('#00f0ff'));
+  registerAsset('tex-pink', makeWindows('#ff0055'));
+  registerAsset('tex-gold', makeWindows('#ffbb00'));
+
+  // Prédios ao redor do corredor
+  const buildings = [
+    { x: -11.5, y: 18, z: 9, w: 7, h: 36, d: 8, tex: '#tex-cyan', neon: '#00f0ff' },
+    { x: -12.0, y: 22, z: -2, w: 8, h: 44, d: 8, tex: '#tex-pink', neon: '#ff0055' },
+    { x: -12.5, y: 20, z: -13, w: 7, h: 40, d: 8, tex: '#tex-gold', neon: '#ffbb00' },
+    { x: -12.5, y: 25, z: -24, w: 8, h: 50, d: 9, tex: '#tex-cyan', neon: '#00f0ff' },
+    { x: 11.5, y: 19, z: 8, w: 7, h: 38, d: 8, tex: '#tex-pink', neon: '#ff0055' },
+    { x: 12.0, y: 23, z: -3, w: 8, h: 46, d: 8, tex: '#tex-cyan', neon: '#00f0ff' },
+    { x: 11.5, y: 21, z: -14, w: 7, h: 42, d: 8, tex: '#tex-gold', neon: '#ffbb00' },
+    { x: 12.5, y: 26, z: -25, w: 8, h: 52, d: 9, tex: '#tex-pink', neon: '#ff0055' },
+    { x: -7, y: 24, z: -30, w: 9, h: 48, d: 8, tex: '#tex-cyan', neon: '#00f0ff' },
+    { x: 7, y: 25, z: -30, w: 9, h: 50, d: 8, tex: '#tex-pink', neon: '#ff0055' },
+    { x: 0, y: 22, z: -34, w: 11, h: 44, d: 7, tex: '#tex-gold', neon: '#ffbb00' }
+  ];
+
+  buildings.forEach(b => {
+    const g = document.createElement('a-entity');
+    g.setAttribute('position', `${b.x} ${b.y} ${b.z}`);
+    const box = document.createElement('a-box');
+    box.setAttribute('width', b.w);
+    box.setAttribute('height', b.h);
+    box.setAttribute('depth', b.d);
+    box.setAttribute('material', { src: b.tex, repeat: '2 3' });
+    g.appendChild(box);
+
+    const edge = document.createElement('a-box');
+    const sideX = b.x < 0 ? b.w / 2 + 0.05 : -(b.w / 2 + 0.05);
+    edge.setAttribute('position', `${sideX} 0 ${b.d / 2}`);
+    edge.setAttribute('width', '0.14');
+    edge.setAttribute('height', b.h * 0.9);
+    edge.setAttribute('depth', '0.14');
+    edge.setAttribute('material', { color: b.neon, shader: 'flat' });
+    g.appendChild(edge);
+    props.appendChild(g);
+  });
+
+  // Placas neon laterais
+  const sideNeons = [
+    { x: -7.9, y: 8.5, z: 6, rot: '0 90 0', w: 3.6, h: 1.2, col: '#ff0055', label: 'CYBER_ART' },
+    { x: 7.9, y: 9.0, z: 1, rot: '0 -90 0', w: 3.8, h: 1.2, col: '#00f0ff', label: 'NIGHT_CORRIDOR' },
+    { x: -7.9, y: 10.2, z: -8, rot: '0 90 0', w: 4.0, h: 1.3, col: '#ffbb00', label: 'NEON_ZONE' },
+    { x: 7.9, y: 10.5, z: -11, rot: '0 -90 0', w: 3.6, h: 1.2, col: '#ff0055', label: 'SYNTH_09' }
+  ];
+
+  sideNeons.forEach(n => {
+    const frame = document.createElement('a-box');
+    frame.setAttribute('position', `${n.x} ${n.y} ${n.z}`);
+    frame.setAttribute('rotation', n.rot);
+    frame.setAttribute('width', n.w);
+    frame.setAttribute('height', n.h);
+    frame.setAttribute('depth', '0.18');
+    frame.setAttribute('color', '#0a0d16');
+    props.appendChild(frame);
+
+    const bar = document.createElement('a-box');
+    const bx = n.x < 0 ? n.x + 0.1 : n.x - 0.1;
+    bar.setAttribute('position', `${bx} ${n.y + n.h / 2} ${n.z}`);
+    bar.setAttribute('rotation', n.rot);
+    bar.setAttribute('width', n.w);
+    bar.setAttribute('height', '0.09');
+    bar.setAttribute('depth', '0.12');
+    bar.setAttribute('material', { color: n.col, shader: 'flat' });
+    props.appendChild(bar);
+
+    const txt = document.createElement('a-text');
+    txt.setAttribute('value', n.label);
+    txt.setAttribute('position', `${bx} ${n.y} ${n.z}`);
+    txt.setAttribute('rotation', n.rot);
+    txt.setAttribute('color', n.col);
+    txt.setAttribute('align', 'center');
+    txt.setAttribute('width', '6.5');
+    props.appendChild(txt);
+  });
+
+  // Fios cruzando o corredor
+  for (let i = 0; i < 8; i++) {
+    const wire = document.createElement('a-cylinder');
+    wire.setAttribute('position', `0 ${8.8 + (i % 3) * 1.4} ${10 - i * 3.2}`);
+    wire.setAttribute('rotation', `${i % 2 === 0 ? 4 : -4} 0 84`);
+    wire.setAttribute('radius', '0.02');
+    wire.setAttribute('height', '16');
+    wire.setAttribute('color', '#070910');
+    props.appendChild(wire);
+  }
+
+  // Interação do Holograma ao clicar nos outdoors (obras e perfil do autor)
+  const overlay = document.getElementById('holo-overlay');
+  const holoImg = document.getElementById('holo-img');
+  const holoCode = document.getElementById('holo-code');
+  const holoTitle = document.getElementById('holo-title');
+  const holoAuthor = document.getElementById('holo-author');
+  const holoTech = document.getElementById('holo-tech');
+  const holoDesc = document.getElementById('holo-desc');
+
+  document.querySelectorAll('.obra-item').forEach(obra => {
+    obra.addEventListener('click', () => {
+      const imgSrc = obra.getAttribute('data-img') || '';
+      const codeText = obra.getAttribute('data-code') || 'OBRA';
+      const titleText = obra.getAttribute('data-title') || '';
+
+      holoImg.src = imgSrc;
+      holoImg.alt = titleText;
+      holoCode.textContent = codeText;
+      holoTitle.textContent = titleText;
+      holoAuthor.textContent = obra.getAttribute('data-author') || 'Gabriel Henrique da Silva';
+      holoTech.textContent = obra.getAttribute('data-tech') || '---';
+      holoDesc.textContent = obra.getAttribute('data-desc') || '';
+      overlay.classList.add('active');
+    });
+  });
+
+  document.getElementById('close-holo').addEventListener('click', () => overlay.classList.remove('active'));
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') overlay.classList.remove('active');
+  });
+});
+</script>
+</body>
+</html>
